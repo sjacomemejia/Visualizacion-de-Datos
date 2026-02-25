@@ -1,0 +1,11 @@
+---
+title: "Participación en clase #2"
+author: "Daniel Grijalva y Sebastián Jácome"
+format: html
+---
+
+## Importación de datos
+
+
+
+
