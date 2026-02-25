@@ -6,6 +6,159 @@ format: html
 
 ## Importación de datos
 
+```{python}
+import pandas as pd
+import altair as alt
+
+df = pd.read_csv("https://raw.githubusercontent.com/erickedu85/dataset/master/penguins.csv")
+
+df.head()
+```
+
+Limpiar datos quitando filas con valores faltantes
+
+```{python}
+df = df.dropna()
+df.info()
+```
+
+## Pregunta 1
+¿Cómo varía la masa corporal (body_mass_g) entre las diferentes especies y islas de los pingüinos?
+
+Especies: Los pingüinos Gentoo son significativamente más pesados (con una media cercana a los $5000\text{ g}$) en comparación con los Adelie y Chinstrap (que rondan los $3700\text{ g}$).
+
+Islas: La distribución por islas muestra que los Adelie se encuentran en las tres islas (Biscoe, Dream y Torgersen), mientras que en este dataset los Gentoo suelen registrarse solo en la isla Biscoe y los Chinstrap solo en la isla Dream. Esto sugiere que la isla Biscoe alberga a los individuos más grandes debido a la presencia exclusiva de los Gentoo allí.
+
+¿Qué tipo de gráfico usarías para comparar la distribución de una variable cuantitativa entre varios grupos definidos por dos variables categóricas?
+
+Para esta pregunta se uso un gráfico de caja y bigote (boxplot) con facetas. Este tipo de gráfico es ideal para comparar la distribución de una variable cuantitativa (masa corporal) entre varios grupos definidos por dos variables categóricas (especie e isla).
+
+¿Cómo facilitarías la comparación entre subgrupos sin sobrecargar un solo gráfico?
+
+Para facilitar la comparación entre subgrupos sin sobrecargar un solo gráfico, se pueden usar facetas para dividir el gráfico en múltiples paneles, cada uno representando una categoría de la variable categórica secundaria (la isla). Esto permite comparar la distribución de la masa corporal entre las especies dentro de cada isla de manera, evitando que los datos se sobrepongan si los usaramos en un solo gráfico.
+
+```{python}
+
+chart = alt.Chart(df).mark_boxplot(
+    extent='min-max', 
+    size=30 
+).encode(
+    x=alt.X('species:N', title='Especie'),
+    y=alt.Y('body_mass_g:Q', title='Masa Corporal (g)'),
+    color=alt.Color('species:N', legend=None)
+).properties(
+    width=200,   
+    height=350   
+).facet(
+    column=alt.Column('island:N', title='Isla')
+).properties(
+    title=alt.TitleParams(
+        text='Distribución de Masa Corporal de Pingüinos',
+        subtitle=['Comparación por Especie y Ubicación Geográfica'],
+        anchor='middle',
+        fontSize=18
+    )
+).configure_view(
+    stroke=None 
+).configure_axis(
+    labelFontSize=12,
+    titleFontSize=14
+)
+
+chart.display()
+
+```
+
+## Pregunta 2
+
+¿Qué especies de pingüinos se encuentran en cada isla? ¿Alguna especie está presente solo en una isla?
+
+Isla Torgersen: Solo se encuentran pingüinos Adelie.
+
+Isla Biscoe: Se encuentran Adelie y Gentoo. Los Gentoo son exclusivos de esta isla.
+
+Isla Dream: Se encuentran Adelie y Chinstrap. Los Chinstrap son exclusivos de esta isla.
+
+¿Qué técnica visual te permitiría mostrar esta relación de forma compacta y clara?
+
+La técnica usada es un Mapa de Calor. Esta técnica utiliza celdas de colores para representar la presencia o de individuos (count) en cada intersección de categorías, lo cual nos permite darnos cuenta que especies están presentes en cada isla y cuáles son exclusivas de una sola isla de manera rápida y visualmente clara.
+
+```{python}
+
+heatmap = alt.Chart(df).mark_rect().encode(
+    x=alt.X('island:N', title='Isla'),
+    y=alt.Y('species:N', title='Especie'),
+    color=alt.Color('count():Q', 
+        scale=alt.Scale(scheme='greens'), 
+        title='Número de Pingüinos'
+    ),
+    tooltip=['species', 'island', 'count()']
+).properties(
+    title='Asociación entre Especies y su Ubicación Geográfica',
+    width=300,
+    height=200
+)
+
+text = heatmap.mark_text(baseline='middle').encode(
+    text='count():Q',
+    color=alt.condition(
+        alt.datum['count()'] > 100,
+        alt.value('white'),
+        alt.value('black')
+    )
+)
+
+final_chart = (heatmap + text).configure_axis(
+    labelFontSize=12,
+    titleFontSize=14
+)
+
+final_chart.display()
+
+```
+
+Al observar esta visualización, nos damos cuenta de lo siguiente:
+
+Especialización por Isla: No hay pingüinos Gentoo en Dream ni Torgersen, ni Chinstrap en Biscoe o Torgersen.
+
+Dominancia de Adelie: La fila de la especie Adelie es la única que tiene color en las tres columnas, confirmando que es la especie con mayor presencia en todas las islas.
+
+Puntos Críticos de Biodiversidad: Las islas Biscoe y Dream son más diversas (tienen dos especies cada una) que Torgersen que solo tiene una especie, lo que podría indicar diferencias en el hábitat o recursos disponibles entre las islas.
+
+## Pregunta 3
+
+¿Existen diferencias notables entre machos y hembras en alguna característica cuantitativa?
+
+Sí, existen diferencias entre los sexos. En las tres especies (Adelie, Chinstrap y Gentoo), los machos tienden a ser significativamente más grandes y pesados que las hembras. 
+
+Elige una variable cuantitativa adecuada (como culmen_length_mm, culmen_depth_mm, etc.) Justifica el gráfico que usarías para comparar distribuciones entre dos categorías.
+
+Para responder esta pregunta nos enfocaremos en la masa corporal (body_mass_g), ya que es una de las variables donde el dimorfismo sexual es más evidente en los pingüinos.
+
+```{python}
+
+# Quitar observaciones con sex = '.'
+sex_filtered_df = df[df['sex'].isin(['MALE', 'FEMALE'])]
 
 
+chart = alt.Chart(sex_filtered_df).mark_boxplot(extent='min-max', size=40).encode(
+    x=alt.X('sex:N', title=None), 
+    y=alt.Y('body_mass_g:Q', title='Masa Corporal (g)'),
+    color=alt.Color('sex:N', 
+        title='Sexo', 
+        scale=alt.Scale(range=['#E69F00', '#56B4E9']) 
+    )
+).properties(
+    width=150,
+    height=350
+).facet(
+    column=alt.Column('species:N', title='Especie')
+).properties(
+    title='Diferencia de Masa Corporal entre Machos y Hembras por Especie'
+).configure_view(
+    stroke=None
+)
+
+chart.display()
+```
 

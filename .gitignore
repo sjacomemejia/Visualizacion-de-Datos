@@ -1,5 +1,5 @@
 # Python
-.base/
+.venv/
 __pycache__/
 *.pyc
 # Environment variables
@@ -13,3 +13,4 @@ _site/
 .quarto/
 /.quarto/
 *_files/
+**/*.quarto_ipynb 
